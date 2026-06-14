@@ -10,7 +10,11 @@ interface AuthContextValue {
   authMode: 'supabase'
   setupError: string
   signInWithPassword: (email: string, password: string) => Promise<void>
-  signUpWithPassword: (email: string, password: string, fullName: string) => Promise<void>
+  signUpWithPassword: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ requiresEmailConfirmation: boolean }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
 }
@@ -136,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(supabaseConfigError)
         }
 
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -149,7 +153,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) {
           throw error
         }
+        if (!data.session) {
+          return { requiresEmailConfirmation: true }
+        }
         await loadProfile()
+        return { requiresEmailConfirmation: false }
       },
       async signOut() {
         if (hasSupabaseConfig) {

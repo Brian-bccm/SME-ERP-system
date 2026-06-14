@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { friendlyAuthError } from '../lib/authErrors'
 
 export function LoginPage() {
   const { isAuthenticated, signInWithPassword, signUpWithPassword, setupError } = useAuth()
@@ -10,6 +11,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   if (isAuthenticated) {
     const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? '/app/dashboard'
@@ -19,15 +22,29 @@ export function LoginPage() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    setNotice('')
+    setIsSubmitting(true)
     try {
       if (mode === 'signin') {
         await signInWithPassword(email, password)
       } else {
-        await signUpWithPassword(email, password, fullName)
+        const result = await signUpWithPassword(email, password, fullName)
+        if (result.requiresEmailConfirmation) {
+          setNotice('Account created. Please confirm your email, then return here and sign in.')
+          setMode('signin')
+        }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed')
+      setError(friendlyAuthError(err instanceof Error ? err.message : 'Authentication failed'))
+    } finally {
+      setIsSubmitting(false)
     }
+  }
+
+  function switchMode(nextMode: 'signin' | 'signup') {
+    setMode(nextMode)
+    setError('')
+    setNotice('')
   }
 
   return (
@@ -66,16 +83,17 @@ export function LoginPage() {
               required
             />
           </label>
+          {notice ? <div className="form-success">{notice}</div> : null}
           {error ? <div className="form-error">{error}</div> : null}
-          <button type="submit" className="primary-button">
-            {mode === 'signin' ? 'Sign in' : 'Create account'}
+          <button type="submit" className="primary-button" disabled={isSubmitting}>
+            {isSubmitting ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
           </button>
         </form>
         <div className="segmented">
-          <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>
+          <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => switchMode('signin')}>
             Sign in
           </button>
-          <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => setMode('signup')}>
+          <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => switchMode('signup')}>
             Sign up
           </button>
         </div>

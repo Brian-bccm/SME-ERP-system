@@ -395,6 +395,15 @@ textarea {
   padding: 10px 12px;
 }
 
+.form-success {
+  grid-column: 1 / -1;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
 .status-pill {
   display: inline-flex;
   min-height: 24px;
